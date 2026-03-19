@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TLB Memory Access — Cinematic Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- ══════════ HERO ══════════ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="hero-orb orb3"></div>
+
+  <div class="hero-content" id="hero-content">
+    <div class="hero-eyebrow"><span class="eyebrow-led"></span>OS</div>
+    <h1 class="hero-title">
+      <span class="hero-title-line1">TLB &amp; Memory</span>
+      <span class="hero-title-line2">Access Simulator</span>
+    </h1>
+    <p class="hero-sub">
+      An <strong>interactive cinematic experience</strong> that teaches how the
+      Translation Lookaside Buffer eliminates costly memory walks through
+      <strong>real-time visual storytelling</strong>.
+    </p>
+    <div class="hero-badges">
+      <span class="hero-badge cpu">CPU</span>
+      <span class="hero-badge tlb">TLB Cache</span>
+      <span class="hero-badge">Page Table</span>
+      <span class="hero-badge mem">Main Memory</span>
+      <span class="hero-badge">EMAT · Random Sim</span>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-mouse"><div class="scroll-wheel"></div></div>
+    <div class="scroll-label">Scroll to explore</div>
+  </div>
+</section>
+
+<!-- ══════════ STORY 1: THE PROBLEM ══════════ -->
+<section class="story-section" id="s1">
+  <div class="story-inner s1-grid">
+    <div>
+      <div class="story-tag" data-reveal>// 01 — The Problem</div>
+      <h2 class="story-title" data-reveal>Every memory<br>access <span class="accent">costs time</span></h2>
+      <p class="story-body" data-reveal>
+        When your CPU requests data, it must first <strong>translate a virtual address to a physical one</strong>.
+        Without caching, every single access triggers a <strong>full page table walk</strong> — 
+        potentially hundreds of nanoseconds of latency, every time.
+      </p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:28px">
+      <div class="cpu-alone" id="cpu-alone-card">
+        <div class="corner-tl" style="position:absolute;top:10px;left:10px;width:12px;height:12px;border-top:2px solid rgba(34,211,238,.3);border-left:2px solid rgba(34,211,238,.3)"></div>
+        <div class="corner-br" style="position:absolute;bottom:10px;right:10px;width:12px;height:12px;border-bottom:2px solid rgba(34,211,238,.3);border-right:2px solid rgba(34,211,238,.3)"></div>
+        <div class="cost-badge">100–200ns per access</div>
+        <div class="icon">🖥️</div>
+        <div class="label">CPU</div>
+      </div>
+      <div class="access-cost-list" id="cost-list">
+        <div class="cost-item">
+          <span class="cost-lbl" style="color:var(--cpu)">Register</span>
+          <div class="cost-bar perf-fill fill-hit" style="width:2%"></div>
+          <span class="cost-val">≤ 1ns</span>
+        </div>
+        <div class="cost-item">
+          <span class="cost-lbl" style="color:var(--tlb)">L1 Cache</span>
+          <div class="cost-bar perf-fill fill-hit" style="background:var(--tlb);width:5%"></div>
+          <span class="cost-val">4ns</span>
+        </div>
+        <div class="cost-item">
+          <span class="cost-lbl" style="color:var(--pt)">Page Table</span>
+          <div class="cost-bar perf-fill fill-miss" style="width:55%"></div>
+          <span class="cost-val">100ns+</span>
+        </div>
+        <div class="cost-item">
+          <span class="cost-lbl" style="color:var(--miss)">Double Access</span>
+          <div class="cost-bar perf-fill fill-miss" style="width:100%"></div>
+          <span class="cost-val">200ns+</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ STORY 2: ENTER TLB ══════════ -->
+<section class="story-section" id="s2">
+  <div class="story-inner s2-grid">
+    <div>
+      <div class="story-tag" data-reveal>// 02 — The Solution</div>
+      <h2 class="story-title" data-reveal>Enter the <span class="accent-amber">TLB</span></h2>
+      <p class="story-body" data-reveal>
+        The <strong>Translation Lookaside Buffer</strong> is a tiny, blazingly fast cache
+        that stores recent virtual-to-physical address translations.
+        When a translation is found — a <strong>TLB Hit</strong> — the page table walk is 
+        skipped entirely, reducing access time dramatically.
+      </p>
+      <div class="story-body" data-reveal style="margin-top:20px">
+        With a typical hit ratio of <strong>90–95%</strong>, the TLB makes your CPU's
+        memory accesses feel nearly instant.
+      </div>
+    </div>
+    <div class="tlb-appear">
+      <div class="tlb-glow-card" id="tlb-appear-card">
+        <div class="speed-tag">~5ns access time</div>
+        <div class="icon">⚡</div>
+        <div class="label">TLB</div>
+      </div>
+      <div class="flow-arrow-demo" id="flow-demo-arrow">
+        <div class="fa-node" style="background:rgba(34,211,238,.08);border:1.5px solid rgba(34,211,238,.15);">🖥️</div>
+        <div class="fa-line"><div class="fa-packet"></div></div>
+        <div class="fa-node" style="background:rgba(251,191,36,.08);border:1.5px solid rgba(251,191,36,.15);">⚡</div>
+        <div class="fa-line" style="background:linear-gradient(90deg,var(--tlb),var(--mem))"><div class="fa-packet" style="animation-delay:.9s"></div></div>
+        <div class="fa-node" style="background:rgba(52,211,153,.08);border:1.5px solid rgba(52,211,153,.15);">💾</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ STORY 3: TWO REALITIES ══════════ -->
+<section class="story-section" id="s3" style="padding:0;">
+  <div class="two-realities" style="width:100%">
+    <div class="reality-panel reality-hit" id="rp-hit">
+      <div class="reality-badge badge-hit">● TLB Hit</div>
+      <h3 class="reality-title green">FAST PATH</h3>
+      <p class="reality-desc">
+        Translation found in TLB cache.<br>
+        CPU skips page table entirely.<br>
+        <strong style="color:var(--hit)">One memory access only.</strong>
+      </p>
+      <canvas id="reality-canvas-hit" style="width:100%;height:200px;border-radius:16px;border:1px solid rgba(16,185,129,.15)"></canvas>
+      <!-- Visual speed indicator — no numeric values -->
+      <div class="reality-speed-bar">
+        <div class="reality-speed-label">Relative Access Time</div>
+        <div class="reality-speed-track">
+          <div class="reality-speed-fill" id="hit-speed-fill"
+               style="width:52%;background:linear-gradient(90deg,var(--hit),#6ee7b7)"></div>
+        </div>
+        <div class="reality-speed-caption" style="color:var(--hit)">⚡ Low Cost · 1 Access</div>
+      </div>
+    </div>
+    <div class="reality-panel reality-miss" id="rp-miss">
+      <div class="reality-badge badge-miss">✕ TLB Miss</div>
+      <h3 class="reality-title red">SLOW PATH</h3>
+      <p class="reality-desc">
+        Translation not in cache.<br>
+        CPU must walk the page table in memory.<br>
+        <strong style="color:var(--miss)">Two memory accesses required.</strong>
+      </p>
+      <canvas id="reality-canvas-miss" style="width:100%;height:200px;border-radius:16px;border:1px solid rgba(239,68,68,.15)"></canvas>
+      <!-- Visual speed indicator — no numeric values -->
+      <div class="reality-speed-bar">
+        <div class="reality-speed-label">Relative Access Time</div>
+        <div class="reality-speed-track">
+          <div class="reality-speed-fill" id="miss-speed-fill"
+               style="width:100%;background:linear-gradient(90deg,var(--miss),#fca5a5)"></div>
+        </div>
+        <div class="reality-speed-caption" style="color:var(--miss)">🐢 High Cost · 2 Accesses</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ STORY 4: PERFORMANCE IMPACT ══════════ -->
+<section class="story-section" id="s4">
+  <div class="story-inner perf-grid">
+    <div>
+      <div class="story-tag" data-reveal>// 04 — Performance Impact</div>
+      <h2 class="story-title" data-reveal>The <span class="accent-green">impact</span><br>at a glance</h2>
+      <p class="story-body" data-reveal>
+        The <strong>EMAT</strong> (Effective Memory Access Time) formula weighs
+        hit and miss costs by their probability, giving you the 
+        statistically expected access time across all memory operations.
+      </p>
+      <div style="margin-top:24px;font-family:var(--f-mono);font-size:13px;color:rgba(199,210,254,.5);line-height:2;opacity:0;transition:opacity .6s .5s" id="formula-reveal" data-reveal>
+        EMAT = <span style="color:var(--hit)">h</span>·(t+m) + (1−<span style="color:var(--hit)">h</span>)·(t+2m)
+      </div>
+
+      <!-- Visual contribution split chart -->
+      <div id="s4-contrib-chart" style="margin-top:28px;opacity:0;transition:opacity .7s .6s" data-reveal>
+        <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:10px">EMAT Contribution Split</div>
+        <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px">
+          <div id="s4-bar-hit-contrib" style="background:linear-gradient(90deg,var(--hit),#6ee7b7);height:100%;transition:width 1.2s cubic-bezier(.34,1.2,.64,1);width:0%;border-radius:4px 0 0 4px;display:flex;align-items:center;padding:0 8px;">
+            <span id="s4-hit-pct" style="font-family:var(--f-mono);font-size:10px;color:#fff;white-space:nowrap;font-weight:700;text-shadow:0 0 6px rgba(0,0,0,.5)"></span>
+          </div>
+          <div id="s4-bar-miss-contrib" style="background:linear-gradient(90deg,var(--miss),#fca5a5);height:100%;transition:width 1.2s .15s cubic-bezier(.34,1.2,.64,1);width:0%;border-radius:0 4px 4px 0;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;">
+            <span id="s4-miss-pct" style="font-family:var(--f-mono);font-size:10px;color:#fff;white-space:nowrap;font-weight:700;text-shadow:0 0 6px rgba(0,0,0,.5)"></span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--f-mono);font-size:10px;color:var(--dim)">
+          <span style="color:var(--hit)">▲ HIT contribution</span>
+          <span style="color:var(--miss)">MISS contribution ▲</span>
+        </div>
+      </div>
+    </div>
+    <div class="perf-bars" id="perf-bars">
+      <div class="perf-bar-item" data-bar="hit" id="pbar-hit">
+        <div class="perf-bar-label">
+          <span class="pbl-name" style="color:var(--hit)">HIT path (t + m)</span>
+          <span class="pbl-val" style="color:var(--hit)">⚡ Faster</span>
+        </div>
+        <div class="perf-track"><div class="perf-fill fill-hit" id="pfill-hit" style="width:0%"></div></div>
+      </div>
+      <div class="perf-bar-item" data-bar="miss" id="pbar-miss" style="transition-delay:.1s">
+        <div class="perf-bar-label">
+          <span class="pbl-name" style="color:var(--miss)">MISS path (t + 2m)</span>
+          <span class="pbl-val" style="color:var(--miss)">🐢 Slower</span>
+        </div>
+        <div class="perf-track"><div class="perf-fill fill-miss" id="pfill-miss" style="width:0%"></div></div>
+      </div>
+      <div class="perf-bar-item" data-bar="emat" id="pbar-emat" style="transition-delay:.2s">
+        <div class="perf-bar-label">
+          <span class="pbl-name" style="color:var(--ind)" id="pname-emat">EMAT (weighted avg)</span>
+          <span class="pbl-val" style="color:var(--ind)">⬡ Balanced</span>
+        </div>
+        <div class="perf-track"><div class="perf-fill fill-emat" id="pfill-emat" style="width:0%"></div></div>
+      </div>
+      <div class="perf-bar-item" style="transition-delay:.3s">
+        <div class="perf-bar-label">
+          <span class="pbl-name" style="color:var(--tlb)">Speedup vs No TLB</span>
+          <span class="pbl-val" id="pval-speedup" style="color:var(--tlb)">↑ Gain</span>
+        </div>
+        <div class="perf-track"><div class="perf-fill" style="background:linear-gradient(90deg,var(--tlb),#fde68a);width:0%" id="speedup-bar"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ CINEMATIC EXPLANATION ══════════ -->
+<div id="cinematic-explain">
+  <section id="cin-sticky-wrapper">
+    <div id="cin-sticky-inner">
+      <!-- Canvas area: animations, paths, particles -->
+      <div id="cin-canvas-area">
+        <canvas id="cinStoryCanvas"></canvas>
+        <div id="cin-header">
+          <div id="cin-header-tag">// visual explainer — scroll to reveal</div>
+          <div id="cin-header-title">How TLB Translation Works</div>
+        </div>
+        <div id="cin-pgbar"><div id="cin-pgfill"></div></div>
+      </div>
+
+      <!-- Text area: phase descriptions — BELOW canvas, NO overlap -->
+      <div id="cin-text-area">
+        <div style="position:relative;flex:1;height:100%;min-height:100px;display:flex;align-items:center;">
+          <div class="cin-sp cin-sp0 active" data-min="0" data-max="0.22">
+            <div class="cin-sp-num">Phase 01 / 05 — The Request</div>
+            <div class="cin-sp-title">CPU Issues VA</div>
+            <div class="cin-sp-body">The CPU generates a virtual address and begins the translation sequence. Without help, it must walk the entire page table.</div>
+          </div>
+          <div class="cin-sp cin-sp1" data-min="0.22" data-max="0.42">
+            <div class="cin-sp-num">Phase 02 / 05 — TLB Lookup</div>
+            <div class="cin-sp-title">TLB Cache Check</div>
+            <div class="cin-sp-body">Before touching memory, the CPU first checks the TLB — a blazing-fast on-chip cache of recent virtual-to-physical translations.</div>
+          </div>
+          <div class="cin-sp cin-sp2" data-min="0.42" data-max="0.62">
+            <div class="cin-sp-num">Phase 03 / 05 — Two Paths</div>
+            <div class="cin-sp-title">Split: HIT vs MISS</div>
+            <div class="cin-sp-body">The TLB check resolves to one of two paths. A <span style="color:var(--hit)">HIT</span> takes the fast green route. A <span style="color:var(--miss)">MISS</span> takes the longer red path — requiring an extra detour through the Page Table.
+              <span style="display:block;margin-top:10px;font-family:var(--f-mono);font-size:10px">
+                <span style="color:var(--hit)">█████████</span> HIT · 1 access<br>
+                <span style="color:var(--miss)">████</span><span style="opacity:.25;color:var(--miss)">█████</span> MISS · 2 accesses
+              </span>
+            </div>
+          </div>
+          <div class="cin-sp cin-sp3" data-min="0.62" data-max="0.82">
+            <div class="cin-sp-num">Phase 04 / 05 — Speed Delta</div>
+            <div class="cin-sp-title">Watch the Difference</div>
+            <div class="cin-sp-body">Both paths run simultaneously. The <span style="color:var(--hit)">HIT</span> path finishes in one memory access — roughly half the time of the <span style="color:var(--miss)">MISS</span> path, which requires two full memory accesses through the page table.</div>
+          </div>
+          <div class="cin-sp cin-sp4" data-min="0.82" data-max="1.0">
+            <div class="cin-sp-num">Phase 05 / 05 — EMAT Formula</div>
+            <div class="cin-sp-title">Effective Access Time</div>
+            <div class="cin-sp-body">EMAT combines both paths weighted by hit probability. With a high hit rate, the <span style="color:var(--hit)">green HITs</span> dominate — dramatically reducing average access latency closer to the fast path cost.</div>
+          </div>
+        </div>
+        <!-- Progress dots -->
+        <div id="cin-progress-dots">
+          <div class="cin-dot active" data-p="0"></div>
+          <div class="cin-dot" data-p="1"></div>
+          <div class="cin-dot" data-p="2"></div>
+          <div class="cin-dot" data-p="3"></div>
+          <div class="cin-dot" data-p="4"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<!-- ══════════ SIMULATOR ══════════ -->
+<section id="simulator">
+  <div class="sim-header">
+    <div class="sim-header-tag">// 05 — Live Simulation</div>
+    <h2 class="sim-header-title">Configure &amp; Simulate</h2>
+    <p class="sim-header-sub">Hit/miss determined randomly from your hit ratio — just like real hardware</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-strip">
+    <div class="stat-glass">
+      <div class="stat-n c-cpu" id="st-total">0</div>
+      <div class="stat-l">Total Runs</div>
+    </div>
+    <div class="stat-glass">
+      <div class="stat-n c-hit" id="st-hits">0</div>
+      <div class="stat-l">TLB Hits</div>
+    </div>
+    <div class="stat-glass">
+      <div class="stat-n c-miss" id="st-misses">0</div>
+      <div class="stat-l">TLB Misses</div>
+    </div>
+    <div class="stat-glass">
+      <div class="stat-n c-tlb" id="st-pct">—</div>
+      <div class="stat-l">Hit Rate</div>
+    </div>
+  </div>
+
+  <div class="sim-dashboard">
+    <!-- Controls -->
+    <div class="sim-controls">
+      <div class="sim-ctrl-title"><div class="ctrl-dot"></div>Simulation Parameters</div>
+
+      <div class="ctrl-field">
+        <div class="ctrl-label">TLB Hit Ratio <span class="ctrl-val" id="hr-val">0.85</span></div>
+        <input type="range" class="ctrl-slider" id="sl-hr" min="0" max="1" step="0.01" value="0.85"
+               oninput="hrSync(this.value)"/>
+        <div class="ctrl-hint">Higher ratio → more TLB hits → faster EMAT</div>
+      </div>
+
+      <div class="ctrl-input-row">
+        <div class="ctrl-input-wrap">
+          <div class="ctrl-label">TLB Time <span class="ctrl-val">ns</span></div>
+          <input type="number" class="ctrl-input" id="inp-tlb" value="5" min="1" step="1" oninput="globalRecalc()"/>
+        </div>
+        <div class="ctrl-input-wrap">
+          <div class="ctrl-label">Mem Time <span class="ctrl-val">ns</span></div>
+          <input type="number" class="ctrl-input" id="inp-mem" value="100" min="1" step="1" oninput="globalRecalc()"/>
+        </div>
+      </div>
+
+      <!-- Live EMAT preview -->
+      <div id="emat-live-preview" style="
+        background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(129,140,248,.03));
+        border:1px solid rgba(129,140,248,.2);
+        border-radius:14px; padding:14px 16px; margin-bottom:18px;
+        position:relative; overflow:hidden;
+      ">
+        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(129,140,248,.35),transparent)"></div>
+        <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Live Preview</div>
+        <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;">
+          <div style="text-align:center">
+            <div style="font-family:var(--f-mono);font-size:9px;color:var(--dim);margin-bottom:3px">HIT</div>
+            <div style="font-family:var(--f-display);font-size:22px;color:var(--hit);letter-spacing:1px" id="lp-hit">105<span style="font-size:11px;opacity:.6">ns</span></div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-family:var(--f-mono);font-size:9px;color:var(--dim);margin-bottom:3px">MISS</div>
+            <div style="font-family:var(--f-display);font-size:22px;color:var(--miss);letter-spacing:1px" id="lp-miss">205<span style="font-size:11px;opacity:.6">ns</span></div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-family:var(--f-mono);font-size:9px;color:var(--dim);margin-bottom:3px">EMAT</div>
+            <div style="font-family:var(--f-display);font-size:22px;color:var(--ind);letter-spacing:1px" id="lp-emat">115<span style="font-size:11px;opacity:.6">ns</span></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;height:3px;border-radius:2px;background:rgba(255,255,255,.05);overflow:hidden">
+          <div id="lp-bar" style="height:100%;width:56%;background:linear-gradient(90deg,var(--hit),var(--ind));border-radius:2px;transition:width .4s ease"></div>
+        </div>
+        <div style="font-family:var(--f-mono);font-size:9px;color:var(--dim);margin-top:6px" id="lp-formula">EMAT = 0.85×(5+100) + 0.15×(5+200)</div>
+      </div>
+
+      <div class="sim-ctrl-title" style="margin-top:4px"><div class="ctrl-dot" style="background:var(--cpu)"></div>Simulation Speed</div>
+      <div class="ctrl-speed">
+        <button class="speed-btn" onclick="setSimSpeed('slow',this)">🐢 Slow</button>
+        <button class="speed-btn on" onclick="setSimSpeed('norm',this)">▶ Normal</button>
+        <button class="speed-btn" onclick="setSimSpeed('fast',this)">⚡ Fast</button>
+      </div>
+
+      <div class="ctrl-toggle">
+        <div class="ct-label">🎯 Step-by-Step Mode</div>
+        <button class="toggle-sw" id="step-sw" onclick="toggleStep()"></button>
+      </div>
+
+      <button class="btn-launch" id="btn-launch" onclick="launchSim(event)">
+        <div class="btn-shine"></div>
+        ▶ &nbsp;LAUNCH SIMULATION
+      </button>
+    </div>
+
+    <!-- Results -->
+    <div class="sim-results">
+      <!-- SVG PATH-BASED FLOW DIAGRAM -->
+      <div class="sim-pipeline" id="sim-pipeline-wrap">
+        <svg id="sim-svg" viewBox="0 0 780 220" preserveAspectRatio="xMidYMid meet"
+             style="width:100%;height:220px;display:block;border-radius:16px;overflow:visible">
+          <defs>
+            <!-- Glow filters -->
+            <filter id="glow-hit" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow-miss" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow-strong" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="8" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow-node" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="6" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <!-- Particle radial gradient HIT -->
+            <radialGradient id="pg-hit" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+            </radialGradient>
+            <!-- Particle radial gradient MISS -->
+            <radialGradient id="pg-miss" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+            </radialGradient>
+            <!-- Animated dashed line style for active paths -->
+            <style>
+              .path-base { fill:none; stroke-width:2; opacity:0.12; }
+              .path-active { fill:none; stroke-width:2.5; opacity:0.9; stroke-linecap:round; }
+              .path-glow  { fill:none; stroke-width:6; opacity:0.25; stroke-linecap:round; }
+              .path-dash  { fill:none; stroke-width:1.5; stroke-dasharray:6 6; opacity:0; stroke-linecap:round; }
+              .path-dash.active { opacity:0.5; animation: dashFlow 0.8s linear infinite; }
+              @keyframes dashFlow { to { stroke-dashoffset:-24; } }
+              .node-ring { fill:none; stroke-width:1.5; opacity:0.3; }
+              .node-ring.active { opacity:1; animation: ringPulse 1.4s ease-in-out infinite; }
+              @keyframes ringPulse { 0%,100%{r:28;opacity:0.8} 50%{r:34;opacity:0.2} }
+              .node-circle { stroke-width:1.5; }
+              .node-label { font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; letter-spacing:1.5px; text-anchor:middle; }
+              .node-icon { font-size:18px; text-anchor:middle; dominant-baseline:middle; }
+              .time-badge { font-family:'JetBrains Mono',monospace; font-size:8.5px; letter-spacing:1px; text-anchor:middle; opacity:0; transition:opacity 0.4s; }
+              .time-badge.show { opacity:1; }
+              .emat-overlay { font-family:'JetBrains Mono',monospace; font-size:8px; text-anchor:middle; }
+            </style>
+          </defs>
+
+          <!-- ── BASE PATHS (always visible, dim) ── -->
+          <!-- CPU→TLB base -->
+          <path id="path-cpu-tlb-base" class="path-base" stroke="#22d3ee"
+                d="M 110,110 C 155,110 175,110 220,110"/>
+          <!-- TLB→MEM (HIT) base -->
+          <path id="path-tlb-mem-base" class="path-base" stroke="#10b981"
+                d="M 340,110 C 410,110 460,80 530,75 C 600,70 630,70 670,110"/>
+          <!-- TLB→PT (MISS) base -->
+          <path id="path-tlb-pt-base" class="path-base" stroke="#ef4444"
+                d="M 340,110 C 370,110 380,155 420,160"/>
+          <!-- PT→MEM base -->
+          <path id="path-pt-mem-base" class="path-base" stroke="#f97316"
+                d="M 530,160 C 570,160 590,145 620,130 C 645,118 655,115 670,110"/>
+
+          <!-- ── ACTIVE PATH GLOWS (shown during animation) ── -->
+          <path id="path-cpu-tlb-glow" class="path-glow" stroke="#22d3ee" opacity="0"
+                d="M 110,110 C 155,110 175,110 220,110"/>
+          <path id="path-tlb-mem-glow" class="path-glow" stroke="#10b981" opacity="0"
+                d="M 340,110 C 410,110 460,80 530,75 C 600,70 630,70 670,110"/>
+          <path id="path-tlb-pt-glow" class="path-glow" stroke="#ef4444" opacity="0"
+                d="M 340,110 C 370,110 380,155 420,160"/>
+          <path id="path-pt-mem-glow" class="path-glow" stroke="#f97316" opacity="0"
+                d="M 530,160 C 570,160 590,145 620,130 C 645,118 655,115 670,110"/>
+
+          <!-- ── ANIMATED DASHES ── -->
+          <path id="dash-cpu-tlb" class="path-dash" stroke="#22d3ee"
+                d="M 110,110 C 155,110 175,110 220,110"/>
+          <path id="dash-tlb-mem" class="path-dash" stroke="#10b981"
+                d="M 340,110 C 410,110 460,80 530,75 C 600,70 630,70 670,110"/>
+          <path id="dash-tlb-pt" class="path-dash" stroke="#ef4444"
+                d="M 340,110 C 370,110 380,155 420,160"/>
+          <path id="dash-pt-mem" class="path-dash" stroke="#f97316"
+                d="M 530,160 C 570,160 590,145 620,130 C 645,118 655,115 670,110"/>
+
+          <!-- ── PATH LABELS ── -->
+          <text id="label-hit-time" class="time-badge" x="505" y="62" fill="#10b981">⚡ FAST · 1 access</text>
+          <text id="label-miss-time" class="time-badge" x="475" y="185" fill="#f97316">🐢 SLOW · 2 accesses</text>
+
+          <!-- ── NODE PULSE RINGS ── -->
+          <circle id="ring-cpu" class="node-ring" cx="80"  cy="110" r="28" stroke="#22d3ee"/>
+          <circle id="ring-tlb" class="node-ring" cx="280" cy="110" r="28" stroke="#fbbf24"/>
+          <circle id="ring-pt"  class="node-ring" cx="475" cy="160" r="28" stroke="#f97316"/>
+          <circle id="ring-mem" class="node-ring" cx="700" cy="110" r="28" stroke="#34d399"/>
+
+          <!-- ── NODE BACKGROUNDS ── -->
+          <circle id="bg-cpu" cx="80"  cy="110" r="30" fill="rgba(34,211,238,0.06)"  stroke="#22d3ee" stroke-width="1.5" stroke-opacity="0.3"/>
+          <circle id="bg-tlb" cx="280" cy="110" r="30" fill="rgba(251,191,36,0.06)"  stroke="#fbbf24" stroke-width="1.5" stroke-opacity="0.3"/>
+          <circle id="bg-pt"  cx="475" cy="160" r="30" fill="rgba(249,115,22,0.06)"  stroke="#f97316" stroke-width="1.5" stroke-opacity="0.3"/>
+          <circle id="bg-mem" cx="700" cy="110" r="30" fill="rgba(52,211,153,0.06)"  stroke="#34d399" stroke-width="1.5" stroke-opacity="0.3"/>
+
+          <!-- ── NODE ICONS ── -->
+          <text class="node-icon" x="80"  y="110">🖥️</text>
+          <text class="node-icon" x="280" y="110">⚡</text>
+          <text class="node-icon" x="475" y="160">📋</text>
+          <text class="node-icon" x="700" y="110">💾</text>
+
+          <!-- ── NODE LABELS ── -->
+          <text class="node-label" x="80"  y="148" fill="#22d3ee">CPU</text>
+          <text class="node-label" x="280" y="148" fill="#fbbf24">TLB</text>
+          <text class="node-label" x="475" y="198" fill="#f97316">PAGE TABLE</text>
+          <text class="node-label" x="700" y="148" fill="#34d399">MEMORY</text>
+
+          <!-- ── PARTICLE LAYER (managed by JS) ── -->
+          <g id="sim-particle-layer"></g>
+
+          <!-- ── EMAT DYNAMIC OVERLAY ── -->
+          <g id="emat-svg-overlay" opacity="0" style="transition:opacity 0.5s">
+            <rect x="240" y="4" width="300" height="30" rx="8" fill="rgba(10,12,26,0.85)" stroke="rgba(129,140,248,0.3)" stroke-width="1"/>
+            <text id="emat-svg-formula" class="emat-overlay" x="390" y="14" fill="rgba(199,210,254,0.5)" font-size="8">EMAT = </text>
+            <text id="emat-svg-hit-part" class="emat-overlay" x="390" y="25" fill="#10b981" font-size="8" font-weight="bold"></text>
+          </g>
+
+          <!-- ── DECISION BADGE ── -->
+          <g id="decision-badge" opacity="0" style="transition:opacity 0.4s">
+            <rect x="232" y="88" width="96" height="24" rx="12"
+                  fill="rgba(10,12,26,0.9)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            <text id="decision-text" class="emat-overlay" x="280" y="104"
+                  fill="#818cf8" font-size="9.5" font-weight="bold" text-anchor="middle">— LOOKUP —</text>
+          </g>
+        </svg>
+
+        <!-- EMAT formula strip below SVG -->
+        <div id="emat-formula-strip" style="display:none;padding:10px 16px 6px;border-top:1px solid rgba(255,255,255,0.05)">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px">
+            <span style="color:rgba(199,210,254,0.4)">EMAT = h·(t+m) + (1−h)·(t+2m)</span>
+            <div style="display:flex;gap:16px">
+              <span id="emat-hit-label" style="color:var(--hit);opacity:0;transition:opacity 0.5s">HIT: <span id="emat-hit-val">—</span>ns</span>
+              <span id="emat-miss-label" style="color:var(--miss);opacity:0;transition:opacity 0.5s">MISS: <span id="emat-miss-val">—</span>ns</span>
+              <span id="emat-total-label" style="color:var(--ind);opacity:0;transition:opacity 0.5s">EMAT: <span id="emat-total-val">—</span>ns</span>
+            </div>
+          </div>
+          <div id="emat-bar-row" style="display:flex;gap:3px;margin-top:6px;height:3px;border-radius:2px;overflow:hidden">
+            <div id="emat-bar-hit" style="background:var(--hit);transition:width 1s ease;width:0%;height:100%"></div>
+            <div id="emat-bar-miss" style="background:var(--miss);transition:width 1s ease;width:0%;height:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-idle" id="sim-idle">
+        <span style="font-size:32px;opacity:.4">🎲</span>
+        <p>Hit/miss is <strong>decided randomly</strong> from your ratio on every run.<br>Configure parameters and launch the simulation above.</p>
+      </div>
+      <div id="sim-outcome-wrap" style="display:none"></div>
+      <div id="sim-emat-wrap" style="display:none"></div>
+      <div id="sim-compare-wrap" style="display:none"></div>
+      <div class="sim-log" id="sim-log" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- ══════════ TLB EXPLANATION ══════════ -->
+<section id="tlb-explainer">
+  <div class="tlb-exp-inner">
+
+    <div class="tlb-exp-eyebrow">// 06 — Concept Guide</div>
+    <h2 class="tlb-exp-title">How TLB Improves<br><span class="tlb-exp-accent">Memory Access</span></h2>
+    <p class="tlb-exp-lead">The Translation Lookaside Buffer is one of the most impactful hardware optimizations in modern CPUs — turning a potentially expensive memory operation into a near-instant lookup.</p>
+
+    <div class="tlb-exp-grid">
+
+      <!-- Card 1: What is TLB -->
+      <div class="tlb-card">
+        <div class="tlb-card-icon" style="background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.2);">⚡</div>
+        <h3 class="tlb-card-title" style="color:var(--cpu)">What Is the TLB?</h3>
+        <p class="tlb-card-body">A small, ultra-fast hardware cache built directly into the CPU die. It stores the most recently used <strong>virtual → physical address translations</strong>, so the CPU doesn't need to re-walk the page table for every memory access.</p>
+        <ul class="tlb-card-list">
+          <li>Holds a limited set of recent translations (~16–4096 entries)</li>
+          <li>Access time: <span style="color:var(--cpu)">~1–5 ns</span> — nearly as fast as registers</li>
+          <li>Managed entirely by hardware; transparent to software</li>
+        </ul>
+      </div>
+
+      <!-- Card 2: How It Works -->
+      <div class="tlb-card">
+        <div class="tlb-card-icon" style="background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.2);">🔄</div>
+        <h3 class="tlb-card-title" style="color:var(--tlb)">How It Works</h3>
+        <p class="tlb-card-body">Every memory access follows the same sequence. The TLB is checked first — before anything else:</p>
+        <ol class="tlb-card-steps">
+          <li><span class="step-num" style="background:rgba(34,211,238,.15);color:var(--cpu)">1</span> CPU generates a <strong>virtual address</strong></li>
+          <li><span class="step-num" style="background:rgba(251,191,36,.15);color:var(--tlb)">2</span> TLB is checked for a matching translation</li>
+          <li><span class="step-num" style="background:rgba(16,185,129,.15);color:var(--hit)">3</span> <strong>HIT</strong> → physical address retrieved instantly</li>
+          <li><span class="step-num" style="background:rgba(239,68,68,.15);color:var(--miss)">4</span> <strong>MISS</strong> → page table walk required (+1 memory access)</li>
+        </ol>
+      </div>
+
+      <!-- Card 3: HIT vs MISS -->
+      <div class="tlb-card tlb-card-wide">
+        <div class="tlb-card-icon" style="background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.2);">📊</div>
+        <h3 class="tlb-card-title" style="color:var(--ind)">HIT vs MISS — The Speed Difference</h3>
+        <div class="tlb-paths-compare">
+          <div class="tlb-path-block tlb-path-hit">
+            <div class="tlb-path-badge badge-hit">✓ TLB HIT</div>
+            <div class="tlb-path-formula">Time = t + m</div>
+            <div class="tlb-path-example">= <span id="guide-hit-calc">5 + 100</span> = <strong style="color:var(--hit)" id="guide-hit-val">105 ns</strong></div>
+            <p class="tlb-path-note">Fast path. One memory access. Page table skipped entirely.</p>
+          </div>
+          <div class="tlb-paths-divider">vs</div>
+          <div class="tlb-path-block tlb-path-miss">
+            <div class="tlb-path-badge badge-miss">✗ TLB MISS</div>
+            <div class="tlb-path-formula">Time = t + 2m</div>
+            <div class="tlb-path-example">= <span id="guide-miss-calc">5 + 200</span> = <strong style="color:var(--miss)" id="guide-miss-val">205 ns</strong></div>
+            <p class="tlb-path-note">Slow path. Two memory accesses. Page table walk required.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: EMAT -->
+      <div class="tlb-card">
+        <div class="tlb-card-icon" style="background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.2);">📐</div>
+        <h3 class="tlb-card-title" style="color:var(--mem)">The EMAT Formula</h3>
+        <p class="tlb-card-body">Because memory accesses are a mix of HITs and MISSes, we use <strong>Effective Memory Access Time</strong> to measure the statistical average:</p>
+        <div class="tlb-formula-block">
+          <div class="tlb-formula-line">EMAT = <span style="color:var(--hit)">h</span>·(t + m) + (1 − <span style="color:var(--hit)">h</span>)·(t + 2m)</div>
+          <div class="tlb-formula-legend">
+            <span><span style="color:var(--hit)">h</span> = hit ratio</span>
+            <span><span style="color:var(--cpu)">t</span> = TLB lookup time</span>
+            <span><span style="color:var(--mem)">m</span> = memory access time</span>
+          </div>
+          <div class="tlb-formula-example" id="guide-emat-example">At h=0.85, t=5ns, m=100ns → <strong style="color:var(--ind)" id="guide-emat-val">EMAT ≈ 115 ns</strong></div>
+        </div>
+      </div>
+
+      <!-- Card 5: Why It Matters -->
+      <div class="tlb-card">
+        <div class="tlb-card-icon" style="background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.2);">🚀</div>
+        <h3 class="tlb-card-title" style="color:var(--pt)">Why It Matters</h3>
+        <p class="tlb-card-body">A 90% hit ratio cuts the average memory access time nearly in half compared to always walking the page table:</p>
+        <ul class="tlb-card-list">
+          <li>Eliminates redundant page table walks for hot translations</li>
+          <li>Modern workloads typically achieve <strong>95–99%</strong> hit rates</li>
+          <li>Critical for multi-level page tables (x86-64 has 4–5 levels)</li>
+          <li>Each level missed = another 100+ ns penalty</li>
+        </ul>
+      </div>
+
+    </div><!-- /tlb-exp-grid -->
+  </div><!-- /tlb-exp-inner -->
+</section>
+
+
+<footer>
+  <p>
+    <strong>TLB &amp; Memory Access Optimization Simulator</strong><br>
+    Built with HTML · CSS · Canvas · Vanilla JS &nbsp;·&nbsp; All animations at 60fps<br>
+    EMAT = h·(t+m) + (1−h)·(t+2m) &nbsp;·&nbsp; Hit/Miss determined stochastically
+  </p>
+</footer>
+
+<script src="scripts/script.js"></script>
+</body>
+</html>
